@@ -1,0 +1,90 @@
+# Kakum Lodge: Guest Booking Feature — API Design
+
+> Status: design committed **before** any code change. Design rationale is added in §8 as the build proceeds.
+
+## 1. At a glance
+
+| Decision | Choice |
+| --- | --- |
+| New endpoint | `POST /api/cabins/{cabinId}/bookings` |
+| Retry safety | Required `Idempotency-Key` header; a repeat replays the original `201` |
+| Overlap | Refused with `409`, checked in the service under a per-cabin lock |
+| History | Append-only event log for **every** booking write, old endpoints included; read at `GET /api/bookings/{id}/history` |
+| Price | Locked into the booking at creation, priced per night through `NightlyRatePolicy` |
+| Existing endpoints | Unchanged in path, status codes and response bodies |
+
+## 2. Resource model
+
+- **Booking**: one stay of one cabin for the nights `[checkIn, checkOut)`. Guest-app bookings also store a per-night price breakdown and a total.
+- **Booking event**: an immutable record of one write to a booking (`CREATED`, `CHANGED`, `DELETED`), holding a full snapshot, the time, the channel (`FRONT_DESK` or `GUEST_APP`) and, for guest-app creates, the idempotency key.
+- **Idempotency record**: key → cabin id, request, original response, created-at. Kept 24 h (`kakum.idempotency.retention`).
+
+Two stays overlap when `newIn < existingOut && existingIn < newOut`. Same-day turnover (one leaves the day the other arrives) is not an overlap.
+
+## 3. Endpoints
+
+### `POST /api/cabins/{cabinId}/bookings`
+Header `Idempotency-Key` (required). Body:
+```json
+{ "checkIn": "2027-01-08", "checkOut": "2027-01-11", "guests": 5,
+  "guestName": "Nana Asante", "phone": "0277001122" }
+```
+| Status | When |
+| --- | --- |
+| `201` | Booking created; `Location: /api/bookings/{id}`. Also returned on replay, with `Idempotent-Replayed: true` |
+| `400` | Invalid fields (`fields` map), missing/blank key, check-out not after check-in, check-in in the past |
+| `404` | Cabin does not exist |
+| `409` | Cabin already booked for an overlapping stay (message gives the clashing dates, not the other guest) |
+| `422` | Key already used with a different request |
+
+Response body: booking fields plus `nights` (`[{night, rate}]`), `totalPrice`, `createdAt`.
+
+### `GET /api/bookings/{id}/history`
+`200` with events oldest first; still works after the booking was deleted. `404` if the id never existed.
+
+All errors use the existing `ApiError` shape: `timestamp, status, error, message, fields`.
+
+## 4. When the same request arrives twice
+
+The service runs these steps in order, inside one lock per cabin:
+
+1. Look up the key. **Found, same cabin and body** → return the stored response, `201`, `Idempotent-Replayed: true`. Nothing is written.
+   **Found, different request** → `422`. Nothing is written.
+2. Cabin exists? Otherwise `404`.
+3. Dates valid? Otherwise `400`.
+4. Overlap with any booking for the cabin, from either endpoint? → `409`.
+5. Price each night, save the booking, append a `CREATED` event, store the key record → `201`.
+
+**State after a retry:** exactly one booking, one `CREATED` event, one key record. The client receives the same id, body and `Location` both times.
+
+**Concurrent copies of the same request** have the same cabin, so they share the lock: the second waits, then replays.
+
+**Why:** the key lets the API tell "you already did this" (replay) apart from "someone else has those dates" (`409`). A natural key on cabin + dates would answer a successful-but-retried booking with `409`.
+
+## 5. History
+
+The service appends an event on every write: new create (`CREATED`), old `POST` (`CREATED`), old `PUT` (`CHANGED`), old `DELETE` (`DELETED`, with the last snapshot). Events are never edited or removed.
+
+**Why:** the old `DELETE` must keep returning `404` afterwards, so history lives somewhere that is never deleted, instead of changing the front desk's contract.
+
+## 6. Ready for seasonal pricing
+
+`BookingService` asks `NightlyRatePolicy.rateFor(cabin, night)` for each night and sums with `BigDecimal` (scale 2, `HALF_UP`). Today: `FlatNightlyRatePolicy` returns the cabin's `nightlyRate`.
+
+When seasonal pricing arrives: **add** `SeasonalNightlyRatePolicy` and its season data, and switch the bean. **Unchanged:** `BookingService`, controllers, DTOs, response shape, existing tests. The response already lists per-night rates, so the guest app sees no breaking change.
+
+**Why price is stored, not recomputed:** a stay booked at 650 must still read 650 after a rate change, and a replay must never quote a second price.
+
+## 7. What does not change
+
+All ten existing endpoints keep their paths, status codes and bodies; the 14 shipped tests stay green. `BookingResponse` is untouched; the new endpoint has its own response DTO.
+
+**Known limitations**
+- Old `POST`/`PUT` still do not check overlaps (front-desk behaviour preserved), and do not take the cabin lock.
+- Front-desk bookings carry no stored price.
+- History and keys are in memory: lost on restart (durable storage arrives with SE08). History exposes phone numbers; access control belongs to SE09.
+- A retry more than 24 h later is treated as new and is refused with `409` by its own booking: no duplicate, but a misleading message.
+- Malformed JSON keeps Spring's default error body: a global handler for it would change the old endpoints' errors.
+
+## 8. Design rationale
+_Added during the build: status-code choices, the improvement, and what the tests do and do not cover._

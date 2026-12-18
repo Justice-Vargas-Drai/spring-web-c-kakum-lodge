@@ -17,7 +17,7 @@
 
 - **Booking**: one stay of one cabin for the nights `[checkIn, checkOut)`. Guest-app bookings also store a per-night price breakdown and a total.
 - **Booking event**: an immutable record of one write to a booking (`CREATED`, `CHANGED`, `DELETED`), holding a full snapshot, the time, the channel (`FRONT_DESK` or `GUEST_APP`) and, for guest-app creates, the idempotency key.
-- **Idempotency record**: key → cabin id, request, original response, created-at. Kept 24 h (`kakum.idempotency.retention`).
+- **Idempotency record**: key → booking id and created-at, kept 24 h (`kakum.idempotency.retention`). A replay is rebuilt from the booking's `CREATED` event, so the stored history is the single source of truth.
 
 Two stays overlap when `newIn < existingOut && existingIn < newOut`. Same-day turnover (one leaves the day the other arrives) is not an overlap.
 

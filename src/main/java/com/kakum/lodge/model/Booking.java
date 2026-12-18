@@ -1,6 +1,7 @@
 package com.kakum.lodge.model;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 public class Booking {
     private final Long id;
@@ -10,9 +11,15 @@ public class Booking {
     private final int guests;
     private final String guestName;
     private final String phone;
+    private final BookingPrice price; // absent for front-desk bookings
 
     public Booking(Long id, Long cabinId, LocalDate checkIn, LocalDate checkOut,
                    int guests, String guestName, String phone) {
+        this(id, cabinId, checkIn, checkOut, guests, guestName, phone, null);
+    }
+
+    public Booking(Long id, Long cabinId, LocalDate checkIn, LocalDate checkOut,
+                   int guests, String guestName, String phone, BookingPrice price) {
         this.id = id;
         this.cabinId = cabinId;
         this.checkIn = checkIn;
@@ -20,6 +27,12 @@ public class Booking {
         this.guests = guests;
         this.guestName = guestName;
         this.phone = phone;
+        this.price = price;
+    }
+
+    /** A copy of this booking with the given id; everything else, the price included, is kept. */
+    public Booking withId(Long newId) {
+        return new Booking(newId, cabinId, checkIn, checkOut, guests, guestName, phone, price);
     }
 
     public Long getId() { return id; }
@@ -29,4 +42,5 @@ public class Booking {
     public int getGuests() { return guests; }
     public String getGuestName() { return guestName; }
     public String getPhone() { return phone; }
+    public Optional<BookingPrice> getPrice() { return Optional.ofNullable(price); }
 }

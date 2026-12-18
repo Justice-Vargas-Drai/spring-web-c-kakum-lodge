@@ -10,6 +10,10 @@ import com.kakum.lodge.repository.BookingRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import com.kakum.lodge.dto.BookingEventResponse;
+import com.kakum.lodge.dto.BookingSnapshotResponse;
+import com.kakum.lodge.dto.NightlyRateResponse;
+import com.kakum.lodge.model.BookingPrice;
 
 import java.time.Clock;
 import java.util.List;
@@ -55,5 +59,21 @@ public class BookingHistoryService {
                 .filter(e -> e.type() == BookingEventType.CREATED)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No CREATED event for booking " + bookingId));
+    }
+    /** The history a client may read: oldest first; 404 if the booking never existed. */
+    public List<BookingEventResponse> describe(Long bookingId) {
+        return historyOf(bookingId).stream().map(BookingHistoryService::toResponse).toList();
+    }
+
+    private static BookingEventResponse toResponse(BookingEvent e) {
+        Booking b = e.snapshot();
+        List<NightlyRateResponse> nights = b.getPrice()
+                .map(p -> p.nights().stream().map(n -> new NightlyRateResponse(n.night(), n.rate())).toList())
+                .orElse(List.of());
+        BookingSnapshotResponse snapshot = new BookingSnapshotResponse(b.getId(), b.getCabinId(),
+                b.getCheckIn(), b.getCheckOut(), b.getGuests(), b.getGuestName(), b.getPhone(),
+                nights, b.getPrice().map(BookingPrice::total).orElse(null));
+        return new BookingEventResponse(e.id(), e.type().name(), e.channel().name(), e.occurredAt(),
+                e.idempotencyKey(), snapshot);
     }
 }

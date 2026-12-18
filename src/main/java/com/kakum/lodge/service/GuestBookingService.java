@@ -21,6 +21,8 @@ import com.kakum.lodge.repository.CabinRepository;
 import com.kakum.lodge.repository.IdempotencyKeyRepository;
 import com.kakum.lodge.service.pricing.NightlyRatePolicy;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -45,6 +47,7 @@ public class GuestBookingService {
     private final NightlyRatePolicy ratePolicy;
     private final IdempotencyProperties idempotency;
     private final Clock clock;
+    private static final Logger log = LoggerFactory.getLogger(GuestBookingService.class);
 
     /** One lock per existing cabin: bookings for different cabins never wait on each other. */
     private final ConcurrentMap<Long, Object> cabinLocks = new ConcurrentHashMap<>();
@@ -81,6 +84,9 @@ public class GuestBookingService {
             BookingEvent created = history.record(BookingEventType.CREATED, BookingChannel.GUEST_APP,
                     saved, idempotencyKey);
             keys.save(new IdempotencyRecord(idempotencyKey, saved.getId(), created.occurredAt()));
+//            private static final Logger log = LoggerFactory.getLogger(GuestBookingService.class);
+            log.info("Guest booking {} created for cabin {} ({} to {})",
+                    saved.getId(), cabinId, request.checkIn(), request.checkOut());
             return new BookingResult(toResponse(created), false);
         }
     }
@@ -106,6 +112,7 @@ public class GuestBookingService {
         if (!original.getCabinId().equals(cabinId) || !asRequest(original).equals(request)) {
             throw new IdempotencyKeyReusedException(key);
         }
+        log.info("Replayed guest booking {} for a repeated Idempotency-Key", original.getId());
         return Optional.of(new BookingResult(toResponse(created), true));
     }
 
@@ -124,6 +131,7 @@ public class GuestBookingService {
                 .filter(existing -> existing.overlaps(checkIn, checkOut))
                 .findFirst()
                 .ifPresent(existing -> {
+                    log.info("Refused guest booking for cabin {}: overlaps booking {}", cabinId, existing.getId());
                     throw new BookingConflictException(cabinId, existing.getCheckIn(), existing.getCheckOut());
                 });
     }

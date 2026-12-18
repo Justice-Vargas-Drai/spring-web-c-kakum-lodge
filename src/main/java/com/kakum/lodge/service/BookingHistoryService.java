@@ -49,4 +49,11 @@ public class BookingHistoryService {
         }
         return history;
     }
+    /** The event that created a guest-app booking: the source of every replayed response. */
+    public BookingEvent creationOf(Long bookingId) {
+        return events.findByBookingId(bookingId).stream()
+                .filter(e -> e.type() == BookingEventType.CREATED)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No CREATED event for booking " + bookingId));
+    }
 }

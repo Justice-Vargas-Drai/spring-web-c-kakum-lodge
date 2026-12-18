@@ -16,7 +16,7 @@
 ## 2. Resource model
 
 - **Booking**: one stay of one cabin for the nights `[checkIn, checkOut)`. Guest-app bookings also store a per-night price breakdown and a total.
-- **Booking event**: an immutable record of one write to a booking (`CREATED`, `CHANGED`, `DELETED`), holding a full snapshot, the time, the channel (`FRONT_DESK` or `GUEST_APP`) and, for guest-app creates, the idempotency key.
+- **Booking event**: an immutable record of one write to a booking (`CREATED`, `CHANGED`, `DELETED`), holding a full snapshot, the time, the channel (`FRONT_DESK`, `GUEST_APP` or `SYSTEM`) and, for guest-app creates, the idempotency key. Bookings that already existed when the log started get one `IMPORTED` event (channel `SYSTEM`) at start-up, rather than an invented creation time.
 - **Idempotency record**: key → booking id and created-at, kept 24 h (`kakum.idempotency.retention`). A replay is rebuilt from the booking's `CREATED` event, so the stored history is the single source of truth.
 
 Two stays overlap when `newIn < existingOut && existingIn < newOut`. Same-day turnover (one leaves the day the other arrives) is not an overlap.
@@ -46,14 +46,14 @@ All errors use the existing `ApiError` shape: `timestamp, status, error, message
 
 ## 4. When the same request arrives twice
 
-The service runs these steps in order, inside one lock per cabin:
+The service runs these steps in order:
 
-1. Look up the key. **Found, same cabin and body** → return the stored response, `201`, `Idempotent-Replayed: true`. Nothing is written.
-   **Found, different request** → `422`. Nothing is written.
-2. Cabin exists? Otherwise `404`.
-3. Dates valid? Otherwise `400`.
-4. Overlap with any booking for the cabin, from either endpoint? → `409`.
-5. Price each night, save the booking, append a `CREATED` event, store the key record → `201`.
+1. Key present and at most 255 characters? Otherwise `400`.
+2. Cabin exists? Otherwise `404`, checked before any lock is taken, so unknown ids cannot grow the lock map.
+3. Inside the cabin's lock, look up the key. **Found, same cabin and body** → the original booking, rebuilt from its `CREATED` event: `201`, `Idempotent-Replayed: true`, nothing written. **Found, different request** → `422`.
+4. Dates valid? Otherwise `400`. Checked after the replay, so a retry of today's booking sent tomorrow still replays.
+5. Overlap with any booking for the cabin, from either endpoint? → `409`.
+6. Price each night, save the booking, append a `CREATED` event, store the key record → `201`.
 
 **State after a retry:** exactly one booking, one `CREATED` event, one key record. The client receives the same id, body and `Location` both times.
 
@@ -85,6 +85,10 @@ All ten existing endpoints keep their paths, status codes and bodies; the 14 shi
 - History and keys are in memory: lost on restart (durable storage arrives with SE08). History exposes phone numbers; access control belongs to SE09.
 - A retry more than 24 h later is treated as new and is refused with `409` by its own booking: no duplicate, but a misleading message.
 - Malformed JSON keeps Spring's default error body: a global handler for it would change the old endpoints' errors.
+- - A front-desk `PUT` on a guest-app booking replaces it without a price; the priced original stays in history.
+- Replaying a booking whose cabin has since been deleted returns `404`.
+- Two first-time requests reusing one key for *different* cabins at the same instant take different locks; they are different requests, not retries, so each is judged on its own.
+- Expired key records are not purged; memory grows with the number of distinct keys until restart.
 
 ## 8. Design rationale
 _Added during the build: status-code choices, the improvement, and what the tests do and do not cover._

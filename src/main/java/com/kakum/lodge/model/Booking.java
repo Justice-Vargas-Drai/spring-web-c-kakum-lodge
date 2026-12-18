@@ -35,6 +35,11 @@ public class Booking {
         return new Booking(newId, cabinId, checkIn, checkOut, guests, guestName, phone, price);
     }
 
+    /** True when this stay shares at least one night with [otherIn, otherOut). Same-day turnover is not an overlap. */
+    public boolean overlaps(LocalDate otherIn, LocalDate otherOut) {
+        return checkIn.isBefore(otherOut) && otherIn.isBefore(checkOut);
+    }
+
     public Long getId() { return id; }
     public Long getCabinId() { return cabinId; }
     public LocalDate getCheckIn() { return checkIn; }

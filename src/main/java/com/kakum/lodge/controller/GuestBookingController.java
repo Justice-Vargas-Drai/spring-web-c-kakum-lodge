@@ -44,8 +44,8 @@ public class GuestBookingController {
                             schema = @Schema(type = "string", allowableValues = "true"))},
             content = @Content(schema = @Schema(implementation = GuestBookingResponse.class)))
     @ApiResponse(responseCode = "400", description = "Invalid fields (see fields), missing or blank Idempotency-Key, "
-            + "check-out not after check-in, or check-in in the past. A body that is not valid JSON gets the "
-            + "framework's default error body instead of ApiError.",
+            + "check-out not after check-in, check-in in the past, or a stay longer than the maximum. A body that is "
+            + "not valid JSON gets the framework's default error body instead of ApiError.",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "404", description = "Cabin not found",
             content = @Content(schema = @Schema(implementation = ApiError.class)))

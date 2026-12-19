@@ -8,6 +8,7 @@ import com.kakum.lodge.repository.BookingRepository;
 import com.kakum.lodge.repository.CabinRepository;
 import com.kakum.lodge.repository.IdempotencyKeyRepository;
 import com.kakum.lodge.service.pricing.FlatNightlyRatePolicy;
+import com.kakum.lodge.config.BookingProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,7 +46,8 @@ class GuestBookingServiceTest {
     @BeforeEach
     void setUp() {
         service = new GuestBookingService(bookings, cabins, keys, history, new FlatNightlyRatePolicy(),
-                new IdempotencyProperties(Duration.ofHours(24)), Clock.fixed(NOW, ZoneOffset.UTC));
+                new IdempotencyProperties(Duration.ofHours(24)), new BookingProperties(30),
+                Clock.fixed(NOW, ZoneOffset.UTC));
         when(cabins.existsById(3L)).thenReturn(true);
     }
 

@@ -198,4 +198,12 @@ class GuestBookingApiTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Cabin 99 not found"));
     }
+
+    @Test
+    void refusesAStayLongerThanTheMaximum() throws Exception {
+        book(3, "key-1", BODY.replace("2027-01-08", "2027-01-01").replace("2027-01-11", "2027-02-01"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A stay can be at most 30 nights"));
+        expectBookingsForCabin(3, 0);
+    }
 }

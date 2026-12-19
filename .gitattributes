@@ -1,0 +1,3 @@
+# Store text files with LF in the repository; Git converts on checkout where needed
+* text=auto eol=lf
+*.cmd text eol=crlf

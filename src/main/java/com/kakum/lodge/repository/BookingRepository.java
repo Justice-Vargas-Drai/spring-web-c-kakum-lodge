@@ -27,7 +27,10 @@ public class BookingRepository {
     }
 
     public List<Booking> findByCabinId(Long cabinId) {
-        return findAll().stream().filter(b -> b.getCabinId().equals(cabinId)).toList();
+        return store.values().stream()
+                .filter(b -> b.getCabinId().equals(cabinId))
+                .sorted(Comparator.comparing(Booking::getId))
+                .toList();
     }
 
     public Optional<Booking> findById(Long id) { return Optional.ofNullable(store.get(id)); }

@@ -13,6 +13,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * The front desk's booking operations, unchanged in behaviour. Each write is also handed to
+ * BookingHistoryService: recording history is a cross-cutting concern, not a booking rule.
+ */
 @Service
 public class BookingService {
 
@@ -34,7 +38,7 @@ public class BookingService {
     public BookingResponse get(Long id) { return toResponse(find(id)); }
 
     public BookingResponse create(BookingRequest r) {
-        checkRequest(r);
+        validateBookingRequest(r);
         Booking saved = bookings.save(new Booking(null, r.cabinId(), r.checkIn(), r.checkOut(),
                 r.guests(), r.guestName(), r.phone()));
         history.record(BookingEventType.CREATED, BookingChannel.FRONT_DESK, saved, null);
@@ -43,7 +47,7 @@ public class BookingService {
 
     public BookingResponse update(Long id, BookingRequest r) {
         find(id);
-        checkRequest(r);
+        validateBookingRequest(r);
         Booking saved = bookings.save(new Booking(id, r.cabinId(), r.checkIn(), r.checkOut(),
                 r.guests(), r.guestName(), r.phone()));
         history.record(BookingEventType.CHANGED, BookingChannel.FRONT_DESK, saved, null);
@@ -56,7 +60,8 @@ public class BookingService {
         history.record(BookingEventType.DELETED, BookingChannel.FRONT_DESK, existing, null);
     }
 
-    private void checkRequest(BookingRequest r) {
+    /** Unknown cabin → 404; check-out not after check-in → 400. */
+    private void validateBookingRequest(BookingRequest r) {
         if (!cabins.existsById(r.cabinId())) {
             throw new NotFoundException("Cabin " + r.cabinId() + " not found");
         }

@@ -96,4 +96,4 @@ All ten existing endpoints keep their paths, status codes and bodies; the 14 shi
 - Expired key records are not purged; memory grows with the number of distinct keys until restart.
 
 ## 8. Design rationale
-_Added during the build: status-code choices, the improvement, and what the tests do and do not cover._
+See `RATIONALE.md`: the retry-safety choice, each status code, how existing endpoints were kept intact, how seasonal pricing fits, and the improvement.

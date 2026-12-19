@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Whether a stay is free and what it would cost now. Not a hold and not a price guarantee. */
+/** Whether a stay is available and what it would cost now. Not a hold and not a price guarantee. */
 public record StayQuoteResponse(
         Long cabinId,
         LocalDate checkIn,

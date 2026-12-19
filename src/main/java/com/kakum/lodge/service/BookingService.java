@@ -5,11 +5,11 @@ import com.kakum.lodge.dto.BookingResponse;
 import com.kakum.lodge.exception.BadRequestException;
 import com.kakum.lodge.exception.NotFoundException;
 import com.kakum.lodge.model.Booking;
+import com.kakum.lodge.model.BookingChannel;
+import com.kakum.lodge.model.BookingEventType;
 import com.kakum.lodge.repository.BookingRepository;
 import com.kakum.lodge.repository.CabinRepository;
 import org.springframework.stereotype.Service;
-import com.kakum.lodge.model.BookingChannel;
-import com.kakum.lodge.model.BookingEventType;
 
 import java.util.List;
 

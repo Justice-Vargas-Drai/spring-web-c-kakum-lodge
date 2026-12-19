@@ -1,19 +1,19 @@
 package com.kakum.lodge.service;
 
+import com.kakum.lodge.dto.BookingEventResponse;
+import com.kakum.lodge.dto.BookingSnapshotResponse;
+import com.kakum.lodge.dto.NightlyRateResponse;
 import com.kakum.lodge.exception.NotFoundException;
 import com.kakum.lodge.model.Booking;
 import com.kakum.lodge.model.BookingChannel;
 import com.kakum.lodge.model.BookingEvent;
 import com.kakum.lodge.model.BookingEventType;
+import com.kakum.lodge.model.BookingPrice;
 import com.kakum.lodge.repository.BookingEventRepository;
 import com.kakum.lodge.repository.BookingRepository;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
-import com.kakum.lodge.dto.BookingEventResponse;
-import com.kakum.lodge.dto.BookingSnapshotResponse;
-import com.kakum.lodge.dto.NightlyRateResponse;
-import com.kakum.lodge.model.BookingPrice;
 
 import java.time.Clock;
 import java.util.List;
@@ -53,6 +53,7 @@ public class BookingHistoryService {
         }
         return history;
     }
+
     /** The event that created a guest-app booking: the source of every replayed response. */
     public BookingEvent creationOf(Long bookingId) {
         return events.findByBookingId(bookingId).stream()
@@ -60,6 +61,7 @@ public class BookingHistoryService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No CREATED event for booking " + bookingId));
     }
+
     /** The history a client may read: oldest first; 404 if the booking never existed. */
     public List<BookingEventResponse> describe(Long bookingId) {
         return historyOf(bookingId).stream().map(BookingHistoryService::toResponse).toList();

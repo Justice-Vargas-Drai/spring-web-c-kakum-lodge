@@ -10,7 +10,7 @@ import java.time.ZoneOffset;
 
 /** Pins "now" to 18 Dec 2026, so date rules give the same answer whatever day the tests run. */
 @TestConfiguration
-class FixedClockConfig {
+public class FixedClockConfig {
 
     static final Instant NOW = Instant.parse("2026-12-18T09:00:00Z");
 

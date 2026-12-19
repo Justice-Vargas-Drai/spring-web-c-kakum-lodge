@@ -404,7 +404,7 @@
             }
           },
           "400" : {
-            "description" : "Invalid fields (see fields), missing or blank Idempotency-Key, check-out not after check-in, check-in in the past, or a stay longer than the maximum. A body that is not valid JSON gets the framework's default error body instead of ApiError.",
+            "description" : "Invalid fields (see fields), missing or blank Idempotency-Key, check-out not after check-in, check-in in the past, a stay longer than the maximum, a body that is missing or not valid JSON, or a cabin id that is not a number (see fields)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -584,7 +584,7 @@
             }
           },
           "400" : {
-            "description" : "Missing check-in or check-out (see fields), check-out not after check-in, check-in in the past, or a stay longer than the maximum. A date that is not yyyy-MM-dd gets the framework's default error body instead of ApiError.",
+            "description" : "Missing check-in or check-out, a date not in yyyy-MM-dd format, or a cabin id that is not a number (see fields); check-out not after check-in, check-in in the past, or a stay longer than the maximum",
             "content" : {
               "application/json" : {
                 "schema" : {

@@ -180,6 +180,23 @@ class GuestBookingApiTest {
     }
 
     @Test
+    void refusesABodyThatIsNotValidJson() throws Exception {
+        book(3, "key-1", "{\"checkIn\":\"2027-01-08\",")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Request body is missing, is not valid JSON, or has a date that is not yyyy-MM-dd"));
+        expectBookingsForCabin(3, 0);
+    }
+
+    @Test
+    void refusesADateInTheWrongFormatInsideTheBody() throws Exception {
+        book(3, "key-1", BODY.replace("2027-01-08", "08/01/2027"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Request body is missing, is not valid JSON, or has a date that is not yyyy-MM-dd"));
+    }
+
+    @Test
     void refusesACheckOutThatIsNotAfterCheckIn() throws Exception {
         book(3, "key-1", BODY.replace("2027-01-11", "2027-01-08"))
                 .andExpect(status().isBadRequest())

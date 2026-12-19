@@ -81,6 +81,22 @@ class StayQuoteApiTest {
     }
 
     @Test
+    void refusesADateInTheWrongFormat() throws Exception {
+        quote(3, "08/01/2027", "2027-01-11")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid request"))
+                .andExpect(jsonPath("$.fields.checkIn").value("must be a date in yyyy-MM-dd format"));
+    }
+
+    @Test
+    void refusesACabinIdThatIsNotANumber() throws Exception {
+        mockMvc.perform(get("/api/cabins/abc/quote").param("checkIn", "2027-01-08").param("checkOut", "2027-01-11"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid request"))
+                .andExpect(jsonPath("$.fields.cabinId").value("has an invalid value"));
+    }
+
+    @Test
     void refusesACheckOutThatIsNotAfterCheckIn() throws Exception {
         quote(3, "2027-01-08", "2027-01-08")
                 .andExpect(status().isBadRequest())

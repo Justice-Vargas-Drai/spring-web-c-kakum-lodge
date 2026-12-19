@@ -1,6 +1,6 @@
 # Kakum Lodge: Test Note
 
-**52 tests, all passing** (`mvn test`). The 14 shipped tests are unchanged and still green.
+**62 tests, all passing** (`mvn test`). The 14 shipped tests are unchanged and still green.
 
 ## What the tests prove
 
@@ -10,12 +10,13 @@
 | A retried request never creates a duplicate | `GuestBookingApiTest.aRetryReplaysTheOriginalBookingAndCreatesNoDuplicate`: second call returns the identical body, same `Location`, `Idempotent-Replayed: true`; one booking, one history event |
 | A replay writes nothing | `GuestBookingServiceTest.aReplayWritesNothing`: Mockito verifies no save, no history record, no key record |
 | Simultaneous requests cannot double-book | `GuestBookingConcurrencyTest`: 10 copies of one request → 1 booking; 10 guests racing for the same nights → 1 booking, 9 × `409` |
-| Every status code of the new endpoint | `GuestBookingApiTest`: `201`; `400` for invalid fields (field-level), missing, blank and over-long key, check-out not after check-in, past check-in; `404` unknown cabin; `409` overlap (guest and front-desk bookings); `422` key reused with a different body or another cabin. Each error test asserts the message. |
+| Every status code of the new endpoint | `GuestBookingApiTest`: `201`; `400` for invalid fields (field-level), missing, blank and over-long key, check-out not after check-in, past check-in, stay longer than the maximum; `404` unknown cabin; `409` overlap (guest and front-desk bookings); `422` key reused with a different body or another cabin. Each error test asserts the message. |
 | Overlap rule, including same-day turnover | `BookingTest`: 7 date-range cases; `GuestBookingApiTest.allowsSameDayTurnover` |
 | Price locked in, two decimals, half-up | `BookingPriceTest`; `GuestBookingApiTest.booksACabinAndLocksInThePrice`; `BookingTest.withIdKeepsThePrice` |
 | Keys expire after the retention window | `IdempotencyRecordTest` (boundary to the second); `GuestBookingServiceTest.anExpiredKeyIsTreatedAsANewRequest` |
 | History is never lost | `BookingHistoryApiTest`: seeded bookings start `IMPORTED`; front-desk `PUT` then `DELETE` leaves `IMPORTED → CHANGED → DELETED` readable while `GET /api/bookings/{id}` still returns `404`; guest `CREATED` carries key and price; `404` for an id that never existed |
 | The committed OpenAPI file matches the code | `OpenApiContractTest`: regenerates the spec and compares it field by field with `docs/openapi.json` |
+| The quote uses the booking's rules and writes nothing | `StayQuoteApiTest`: free and taken answers (taken is `200`, not `409`), quoted price equals booked price, no booking or history after a quote, every `400`/`404` |
 
 Date rules run against a fixed clock (18 Dec 2026, `FixedClockConfig`), so results do not change with the calendar.
 

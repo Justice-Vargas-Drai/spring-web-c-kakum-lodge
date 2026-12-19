@@ -12,6 +12,7 @@
 | History | Append-only event log for **every** booking write, old endpoints included; read at `GET /api/bookings/{id}/history` |
 | Price | Locked into the booking at creation, priced per night through `NightlyRatePolicy` |
 | Existing endpoints | Unchanged in path, status codes and response bodies |
+| Improvement | `GET /api/cabins/{cabinId}/quote`: availability and per-night price before booking, from the same rules |
 
 ## 2. Resource model
 
@@ -41,6 +42,10 @@ Response body: booking fields plus `nights` (`[{night, rate}]`), `totalPrice`, `
 
 ### `GET /api/bookings/{id}/history`
 `200` with events oldest first; still works after the booking was deleted. `404` if the id never existed.
+### `GET /api/cabins/{cabinId}/quote?checkIn=…&checkOut=…`
+`200` with `available`, per-night `nights`, `totalPrice`, and the clashing stay's dates (`takenFrom`, `takenUntil`, null when free). A taken stay is `200` with `available: false`, not `409`. `400` for a missing or invalid date, `404` for an unknown cabin. Read-only: holds nothing, guarantees nothing.
+
+Both endpoints refuse a stay longer than `kakum.booking.max-nights` (default 30) with `400`.
 
 All errors use the existing `ApiError` shape: `timestamp, status, error, message, fields`.
 

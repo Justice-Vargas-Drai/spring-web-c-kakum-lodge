@@ -75,7 +75,7 @@ public class BookingHistoryService {
         BookingSnapshotResponse snapshot = new BookingSnapshotResponse(b.getId(), b.getCabinId(),
                 b.getCheckIn(), b.getCheckOut(), b.getGuests(), b.getGuestName(), b.getPhone(),
                 nights, b.getPrice().map(BookingPrice::total).orElse(null));
-        return new BookingEventResponse(e.id(), e.type().name(), e.channel().name(), e.occurredAt(),
+        return new BookingEventResponse(e.id(), e.type(), e.channel(), e.occurredAt(),
                 e.idempotencyKey(), snapshot);
     }
 }

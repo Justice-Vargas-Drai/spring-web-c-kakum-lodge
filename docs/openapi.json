@@ -917,11 +917,11 @@
           },
           "type" : {
             "type" : "string",
-            "description" : "IMPORTED, CREATED, CHANGED or DELETED"
+            "enum" : [ "IMPORTED", "CREATED", "CHANGED", "DELETED" ]
           },
           "channel" : {
             "type" : "string",
-            "description" : "FRONT_DESK, GUEST_APP or SYSTEM"
+            "enum" : [ "FRONT_DESK", "GUEST_APP", "SYSTEM" ]
           },
           "occurredAt" : {
             "type" : "string",

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,12 +28,15 @@ class OpenApiContractTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Value("${server.port}")
+    private int serverPort;
+
     @Test
     void committedSpecMatchesTheRunningApi() throws Exception {
         String committed = Files.readString(COMMITTED_SPEC);
 
         String generated = mockMvc.perform(get("/v3/api-docs").with(request -> {
-                    request.setServerPort(8080); // same server URL as the curl export
+                    request.setServerPort(serverPort); // the port the app runs on, as in the curl export
                     return request;
                 }))
                 .andExpect(status().isOk())

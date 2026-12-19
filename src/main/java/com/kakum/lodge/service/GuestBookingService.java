@@ -89,6 +89,7 @@ public class GuestBookingService {
             BookingEvent created = history.record(BookingEventType.CREATED, BookingChannel.GUEST_APP,
                     saved, idempotencyKey);
             keys.save(new IdempotencyRecord(idempotencyKey, saved.getId(), created.occurredAt()));
+            keys.deleteExpired(created.occurredAt(), idempotency.retention());
             log.info("Guest booking {} created for cabin {} ({} to {})",
                     saved.getId(), cabinId, request.checkIn(), request.checkOut());
             return new BookingResult(toResponse(created), false);

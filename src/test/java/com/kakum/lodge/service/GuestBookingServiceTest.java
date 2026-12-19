@@ -85,6 +85,7 @@ class GuestBookingServiceTest {
         assertEquals(8L, result.booking().id());
         verify(history, never()).creationOf(anyLong());
         verify(keys).save(new IdempotencyRecord("key-1", 8L, NOW));
+        verify(keys).deleteExpired(NOW, Duration.ofHours(24));
     }
 
     @Test

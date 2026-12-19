@@ -3,7 +3,7 @@ package com.kakum.lodge.controller;
 import com.kakum.lodge.dto.BookingRequest;
 import com.kakum.lodge.dto.BookingResponse;
 import com.kakum.lodge.service.BookingService;
-import com.kakum.lodge.web.GlobalExceptionHandler.ApiError;
+import com.kakum.lodge.web.ApiError;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;

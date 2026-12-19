@@ -4,7 +4,7 @@ import com.kakum.lodge.dto.GuestBookingRequest;
 import com.kakum.lodge.dto.GuestBookingResponse;
 import com.kakum.lodge.service.BookingResult;
 import com.kakum.lodge.service.GuestBookingService;
-import com.kakum.lodge.web.GlobalExceptionHandler.ApiError;
+import com.kakum.lodge.web.ApiError;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -14,7 +14,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
@@ -44,8 +49,8 @@ public class GuestBookingController {
                             schema = @Schema(type = "string", allowableValues = "true"))},
             content = @Content(schema = @Schema(implementation = GuestBookingResponse.class)))
     @ApiResponse(responseCode = "400", description = "Invalid fields (see fields), missing or blank Idempotency-Key, "
-            + "check-out not after check-in, check-in in the past, or a stay longer than the maximum. A body that is "
-            + "not valid JSON gets the framework's default error body instead of ApiError.",
+            + "check-out not after check-in, check-in in the past, a stay longer than the maximum, a body that is "
+            + "missing or not valid JSON, or a cabin id that is not a number (see fields)",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "404", description = "Cabin not found",
             content = @Content(schema = @Schema(implementation = ApiError.class)))

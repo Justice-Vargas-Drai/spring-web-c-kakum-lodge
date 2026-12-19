@@ -404,7 +404,7 @@
             }
           },
           "400" : {
-            "description" : "Invalid fields (see fields), missing or blank Idempotency-Key, check-out not after check-in, or check-in in the past. A body that is not valid JSON gets the framework's default error body instead of ApiError.",
+            "description" : "Invalid fields (see fields), missing or blank Idempotency-Key, check-out not after check-in, check-in in the past, or a stay longer than the maximum. A body that is not valid JSON gets the framework's default error body instead of ApiError.",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -514,6 +514,77 @@
           },
           "400" : {
             "description" : "Invalid fields (see fields), or check-out not after check-in",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Cabin not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cabins/{cabinId}/quote" : {
+      "get" : {
+        "tags" : [ "Guest bookings" ],
+        "summary" : "Check availability and price before booking",
+        "description" : "Read-only: holds nothing and guarantees nothing. Uses the same overlap rule and nightly rates as booking. A taken stay is a normal answer (200 with available false), not an error.",
+        "operationId" : "quote",
+        "parameters" : [ {
+          "name" : "cabinId",
+          "in" : "path",
+          "description" : "The cabin",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "example" : 3
+        }, {
+          "name" : "checkIn",
+          "in" : "query",
+          "description" : "First night of the stay",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "example" : "2027-01-08"
+        }, {
+          "name" : "checkOut",
+          "in" : "query",
+          "description" : "Departure day",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "example" : "2027-01-11"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "The stay's availability and current price",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StayQuoteResponse"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Missing check-in or check-out (see fields), check-out not after check-in, check-in in the past, or a stay longer than the maximum. A date that is not yyyy-MM-dd gets the framework's default error body instead of ApiError.",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -794,6 +865,46 @@
           },
           "rate" : {
             "type" : "number"
+          }
+        }
+      },
+      "StayQuoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cabinId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "checkIn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOut" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "available" : {
+            "type" : "boolean",
+            "description" : "True when no existing stay shares a night with this one"
+          },
+          "nights" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NightlyRateResponse"
+            }
+          },
+          "totalPrice" : {
+            "type" : "number"
+          },
+          "takenFrom" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "First day of the clashing stay; null when available"
+          },
+          "takenUntil" : {
+            "type" : [ "string", "null" ],
+            "format" : "date",
+            "description" : "Departure day of the clashing stay; null when available"
           }
         }
       },

@@ -1,6 +1,6 @@
 # Kakum Lodge: Test Note
 
-**62 tests, all passing** (`mvn test`). The 14 shipped tests are unchanged and still green.
+**62 tests, all passing** (`./mvnw test (PowerShell: .\mvnw.cmd test)`). The 14 shipped tests are unchanged and still green.
 
 ## What the tests prove
 

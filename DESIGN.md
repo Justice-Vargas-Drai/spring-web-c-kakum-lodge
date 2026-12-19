@@ -1,6 +1,6 @@
 # Kakum Lodge: Guest Booking Feature — API Design
 
-> Status: design committed **before** any code change. Design rationale is added in §8 as the build proceeds.
+> Status: design committed **before** any code change. Rationale: RATIONALE.md. Tests: TESTING.md
 
 ## 1. At a glance
 
@@ -42,6 +42,7 @@ Response body: booking fields plus `nights` (`[{night, rate}]`), `totalPrice`, `
 
 ### `GET /api/bookings/{id}/history`
 `200` with events oldest first; still works after the booking was deleted. `404` if the id never existed.
+
 ### `GET /api/cabins/{cabinId}/quote?checkIn=…&checkOut=…`
 `200` with `available`, per-night `nights`, `totalPrice`, and the clashing stay's dates (`takenFrom`, `takenUntil`, null when free). A taken stay is `200` with `available: false`, not `409`. `400` for a missing or invalid date, `404` for an unknown cabin. Read-only: holds nothing, guarantees nothing.
 
@@ -74,9 +75,9 @@ The service appends an event on every write: new create (`CREATED`), old `POST` 
 
 ## 6. Ready for seasonal pricing
 
-`BookingService` asks `NightlyRatePolicy.rateFor(cabin, night)` for each night and sums with `BigDecimal` (scale 2, `HALF_UP`). Today: `FlatNightlyRatePolicy` returns the cabin's `nightlyRate`.
+`GuestBookingService` asks `NightlyRatePolicy.rateFor(cabin, night)` for each night and sums with `BigDecimal` (scale 2, `HALF_UP`). Today: `FlatNightlyRatePolicy` returns the cabin's `nightlyRate`.
 
-When seasonal pricing arrives: **add** `SeasonalNightlyRatePolicy` and its season data, and switch the bean. **Unchanged:** `BookingService`, controllers, DTOs, response shape, existing tests. The response already lists per-night rates, so the guest app sees no breaking change.
+When seasonal pricing arrives: **add** `SeasonalNightlyRatePolicy` and its season data, and switch the bean. **Unchanged:** `GuestBookingService`, controllers, DTOs, response shape, existing tests. The response already lists per-night rates, so the guest app sees no breaking change.
 
 **Why price is stored, not recomputed:** a stay booked at 650 must still read 650 after a rate change, and a replay must never quote a second price.
 
@@ -90,7 +91,7 @@ All ten existing endpoints keep their paths, status codes and bodies; the 14 shi
 - History and keys are in memory: lost on restart (durable storage arrives with SE08). History exposes phone numbers; access control belongs to SE09.
 - A retry more than 24 h later is treated as new and is refused with `409` by its own booking: no duplicate, but a misleading message.
 - Malformed JSON keeps Spring's default error body: a global handler for it would change the old endpoints' errors.
-- - A front-desk `PUT` on a guest-app booking replaces it without a price; the priced original stays in history.
+- A front-desk `PUT` on a guest-app booking replaces it without a price; the priced original stays in history.
 - Replaying a booking whose cabin has since been deleted returns `404`.
 - Two first-time requests reusing one key for *different* cabins at the same instant take different locks; they are different requests, not retries, so each is judged on its own.
 - Expired key records are not purged; memory grows with the number of distinct keys until restart.

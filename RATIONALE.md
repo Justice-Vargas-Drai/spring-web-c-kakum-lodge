@@ -10,7 +10,7 @@ A guest's app retries a slow request because it cannot tell whether the first on
 | --- | --- |
 | Natural key (cabin + dates) | A retry of a booking that succeeded would clash with itself and get `409`, telling the guest they failed when they did not. |
 | Client-chosen id with `PUT` | Would give new bookings UUIDs beside the front desk's numeric ids, so `/api/bookings/{id}` could not serve both without a second id scheme. |
-| **Idempotency-Key (chosen)** | The key answers "seen before?"; the overlap check answers "is the cabin free?". A retry replays the original `201`; only a real clash gets `409`. Bookings keep the existing numeric ids. |
+| **Idempotency-Key (chosen)** | The key answers "seen before?"; the overlap check answers "is the cabin available?". A retry replays the original `201`; only a real clash gets `409`. Bookings keep the existing numeric ids. |
 
 **After a retry the state is exactly what it was after the first call**: one booking, one `CREATED` event, one key record. The replay is rebuilt from the `CREATED` event, so it is byte-for-byte the first response, even if the front desk has since edited or deleted the booking. Check and save happen under one lock per cabin, so ten simultaneous copies still give one booking (`GuestBookingConcurrencyTest`).
 

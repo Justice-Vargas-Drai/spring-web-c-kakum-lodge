@@ -86,15 +86,17 @@ When seasonal pricing arrives: **add** `SeasonalNightlyRatePolicy` and its seaso
 All ten existing endpoints keep their paths, status codes and bodies; the 14 shipped tests stay green. `BookingResponse` is untouched; the new endpoint has its own response DTO.
 
 **Known limitations**
-- Old `POST`/`PUT` still do not check overlaps (front-desk behaviour preserved), and do not take the cabin lock.
-- Front-desk bookings carry no stored price.
+- The front desk's `POST` and `PUT` deliberately do not check overlaps or take the cabin lock: adding either would change what those existing endpoints return. The guest endpoints do check, against front-desk bookings too.
+- Front-desk bookings carry no stored price. A front-desk `PUT` on a guest-app booking replaces it without a price; the priced original stays in history.
 - History and keys are in memory: lost on restart (durable storage arrives with SE08). History exposes phone numbers; access control belongs to SE09.
 - A retry more than 24 h later is treated as new and is refused with `409` by its own booking: no duplicate, but a misleading message.
-- Malformed JSON keeps Spring's default error body: a global handler for it would change the old endpoints' errors.
-- A front-desk `PUT` on a guest-app booking replaces it without a price; the priced original stays in history.
+- On the front desk's endpoints, malformed JSON and wrongly typed ids keep Spring's default error body; a handler covering every controller would change their existing errors. The guest endpoints return `ApiError` for both.
 - Replaying a booking whose cabin has since been deleted returns `404`.
 - Two first-time requests reusing one key for *different* cabins at the same instant take different locks; they are different requests, not retries, so each is judged on its own.
-- Expired key records are not purged; memory grows with the number of distinct keys until restart.
+
+**Expired key records** are purged whenever a new booking is stored, so the store holds at most the last 24 h of keys.
+
+**No guest data in errors or logs.** A conflict names only the clashing dates, a reused-key error names only the client's own key, and logs carry ids and dates, never names or phone numbers.
 
 ## 8. Design rationale
 See `RATIONALE.md`: the retry-safety choice, each status code, how existing endpoints were kept intact, how seasonal pricing fits, and the improvement.

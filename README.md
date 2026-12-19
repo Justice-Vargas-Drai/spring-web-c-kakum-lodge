@@ -6,7 +6,7 @@ Spring Boot 4.1 / Java 21 API for Kakum Lodge's front desk, extended with a **re
 | --- | --- |
 | [`DESIGN.md`](DESIGN.md) | The API design, committed before any code: resources, URIs, verbs, status codes, behaviour on a repeated request |
 | [`RATIONALE.md`](RATIONALE.md) | Why: the retry-safety mechanism, each status code, how seasonal pricing fits, the improvement |
-| [`TESTING.md`](TESTING.md) | What the 62 tests prove, and what they do not cover |
+| [`TESTING.md`](TESTING.md) | What the 67 tests prove, and what they do not cover |
 | [`docs/openapi.json`](docs/openapi.json) | The OpenAPI 3.1 description, checked against the code by a test |
 
 ## What was added

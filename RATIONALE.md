@@ -32,7 +32,7 @@ A guest's app retries a slow request because it cannot tell whether the first on
 - The old `POST /api/bookings` still does **not** check overlaps. Adding the check would change what the front desk sees, so I left it and documented it.
 - History for the old `PUT` and `DELETE` is written silently: the old `DELETE` still makes `GET /api/bookings/{id}` return `404`.
 - The inherited OpenAPI description was wrong (it listed `200` where the API returns `201` and `204`, and no errors). I corrected it with annotations only, and `OpenApiContractTest` now fails the build if the committed spec drifts from the code.
-- - Requests the guest endpoints cannot even read (malformed JSON, a badly formatted date, a non-numeric id) get `ApiError` from a handler limited to the two guest controllers. Applying it to every controller would have changed the front desk's existing error bodies.
+- Requests the guest endpoints cannot even read (malformed JSON, a badly formatted date, a non-numeric id) get `ApiError` from a handler limited to the two guest controllers. Applying it to every controller would have changed the front desk's existing error bodies.
 
 ## 4. Seasonal pricing without a rewrite
 
